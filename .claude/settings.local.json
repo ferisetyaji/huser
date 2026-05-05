@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(go mod *)",
+      "Read(//usr/local/go/**)",
+      "Read(//usr/lib/**)",
+      "Bash(command -v /usr/local/bin/go)",
+      "Read(//home/equal/go/**)",
+      "Bash(find / -maxdepth 5 -name 'go' -type f -executable)"
+    ]
+  }
+}

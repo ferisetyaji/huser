@@ -1,0 +1,17 @@
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+bin/
+*.exe
+*.test
+*.out
+README.md
+.claude/
+.vscode/
+.idea/
+Dockerfile
+.dockerignore
+docker-compose.yml
+docker-compose.*.yml
