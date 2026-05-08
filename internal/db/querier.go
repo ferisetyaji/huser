@@ -20,6 +20,25 @@ type Querier interface {
 	ListUsers(ctx context.Context, arg ListUsersParams) ([]User, error)
 	UpdateUser(ctx context.Context, arg UpdateUserParams) (User, error)
 	UpdateUserPassword(ctx context.Context, arg UpdateUserPasswordParams) error
+
+	CountEmployees(ctx context.Context) (int64, error)
+	CreateEmployee(ctx context.Context, arg CreateEmployeeParams) (Employee, error)
+	DeleteEmployee(ctx context.Context, id uuid.UUID) error
+	GetEmployeeByCode(ctx context.Context, employeeCode string) (Employee, error)
+	GetEmployeeByID(ctx context.Context, id uuid.UUID) (Employee, error)
+	GetEmployeeByUserID(ctx context.Context, userID uuid.UUID) (Employee, error)
+	ListEmployees(ctx context.Context, arg ListEmployeesParams) ([]Employee, error)
+	UpdateEmployee(ctx context.Context, arg UpdateEmployeeParams) (Employee, error)
+
+	CountAttendances(ctx context.Context) (int64, error)
+	CountAttendancesByEmployee(ctx context.Context, employeeID uuid.UUID) (int64, error)
+	CreateAttendance(ctx context.Context, arg CreateAttendanceParams) (Attendance, error)
+	DeleteAttendance(ctx context.Context, id uuid.UUID) error
+	GetAttendanceByEmployeeAndDate(ctx context.Context, arg GetAttendanceByEmployeeAndDateParams) (Attendance, error)
+	GetAttendanceByID(ctx context.Context, id uuid.UUID) (Attendance, error)
+	ListAttendances(ctx context.Context, arg ListAttendancesParams) ([]Attendance, error)
+	ListAttendancesByEmployee(ctx context.Context, arg ListAttendancesByEmployeeParams) ([]Attendance, error)
+	UpdateAttendance(ctx context.Context, arg UpdateAttendanceParams) (Attendance, error)
 }
 
 var _ Querier = (*Queries)(nil)

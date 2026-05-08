@@ -20,3 +20,30 @@ type User struct {
 	CreatedAt    pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt    pgtype.Timestamptz `json:"updated_at"`
 }
+
+type Employee struct {
+	ID           uuid.UUID          `json:"id"`
+	UserID       uuid.UUID          `json:"user_id"`
+	EmployeeCode string             `json:"employee_code"`
+	Department   string             `json:"department"`
+	Position     string             `json:"position"`
+	Phone        string             `json:"phone"`
+	Address      string             `json:"address"`
+	HireDate     pgtype.Date        `json:"hire_date"`
+	Salary       int64              `json:"salary"`
+	IsActive     bool               `json:"is_active"`
+	CreatedAt    pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt    pgtype.Timestamptz `json:"updated_at"`
+}
+
+type Attendance struct {
+	ID         uuid.UUID          `json:"id"`
+	EmployeeID uuid.UUID          `json:"employee_id"`
+	Date       pgtype.Date        `json:"date"`
+	CheckIn    pgtype.Timestamptz `json:"check_in"`
+	CheckOut   pgtype.Timestamptz `json:"check_out"`
+	Status     string             `json:"status"`
+	Notes      string             `json:"notes"`
+	CreatedAt  pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt  pgtype.Timestamptz `json:"updated_at"`
+}
