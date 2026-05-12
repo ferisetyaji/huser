@@ -23,8 +23,9 @@ var (
 )
 
 type Claims struct {
-	Type TokenType `json:"typ"`
-	Role string    `json:"role,omitempty"`
+	Type  TokenType `json:"typ"`
+	Role  string    `json:"role,omitempty"`
+	Perms []string  `json:"perms,omitempty"`
 	jwt.RegisteredClaims
 }
 
@@ -47,7 +48,9 @@ func NewManager(secret, issuer string, accessTTL, refreshTTL time.Duration) *Man
 func (m *Manager) AccessTTL() time.Duration  { return m.accessTTL }
 func (m *Manager) RefreshTTL() time.Duration { return m.refreshTTL }
 
-func (m *Manager) Issue(userID uuid.UUID, role string, typ TokenType) (string, time.Time, error) {
+// Issue mints a JWT for the given user. perms is embedded only on access tokens —
+// refresh tokens stay small and re-fetch permissions on refresh.
+func (m *Manager) Issue(userID uuid.UUID, role string, perms []string, typ TokenType) (string, time.Time, error) {
 	now := time.Now()
 	ttl := m.accessTTL
 	if typ == RefreshToken {
@@ -66,6 +69,9 @@ func (m *Manager) Issue(userID uuid.UUID, role string, typ TokenType) (string, t
 			ExpiresAt: jwt.NewNumericDate(exp),
 			ID:        uuid.NewString(),
 		},
+	}
+	if typ == AccessToken {
+		claims.Perms = perms
 	}
 
 	tok := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)

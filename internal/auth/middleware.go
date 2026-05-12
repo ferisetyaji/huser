@@ -15,6 +15,7 @@ type ctxKey string
 const (
 	ctxUserID ctxKey = "auth.user_id"
 	ctxRole   ctxKey = "auth.role"
+	ctxPerms  ctxKey = "auth.perms"
 )
 
 func Required(m *Manager) app.HandlerFunc {
@@ -43,6 +44,39 @@ func Required(m *Manager) app.HandlerFunc {
 		}
 		c.Set(string(ctxUserID), uid)
 		c.Set(string(ctxRole), claims.Role)
+		permSet := make(map[string]struct{}, len(claims.Perms))
+		for _, p := range claims.Perms {
+			permSet[p] = struct{}{}
+		}
+		c.Set(string(ctxPerms), permSet)
+	}
+}
+
+// RequirePermission aborts the request with 403 unless the caller's JWT carries
+// all of the listed permission codes. Use this for fine-grained authorization,
+// while RequireRole stays useful for legacy single-role coarse checks.
+func RequirePermission(required ...string) app.HandlerFunc {
+	return func(ctx context.Context, c *app.RequestContext) {
+		perms, _ := UserPermissions(c)
+		for _, code := range required {
+			if _, ok := perms[code]; !ok {
+				httpx.Error(c, 403, "forbidden", "missing permission: "+code)
+				return
+			}
+		}
+	}
+}
+
+// RequireAnyPermission allows the request if the JWT carries at least one of the listed codes.
+func RequireAnyPermission(codes ...string) app.HandlerFunc {
+	return func(ctx context.Context, c *app.RequestContext) {
+		perms, _ := UserPermissions(c)
+		for _, code := range codes {
+			if _, ok := perms[code]; ok {
+				return
+			}
+		}
+		httpx.Error(c, 403, "forbidden", "missing required permission")
 	}
 }
 
@@ -76,6 +110,17 @@ func UserRole(c *app.RequestContext) (string, bool) {
 	}
 	s, ok := v.(string)
 	return s, ok
+}
+
+// UserPermissions returns the permission-code set baked into the caller's JWT.
+// The boolean is false only when no Required middleware has run on this route.
+func UserPermissions(c *app.RequestContext) (map[string]struct{}, bool) {
+	v, ok := c.Get(string(ctxPerms))
+	if !ok {
+		return nil, false
+	}
+	m, ok := v.(map[string]struct{})
+	return m, ok
 }
 
 func bearerToken(c *app.RequestContext) string {

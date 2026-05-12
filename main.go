@@ -41,14 +41,16 @@ func main() {
 	authSvc := service.NewAuthService(queries, jwtMgr)
 	employeeSvc := service.NewEmployeeService(queries)
 	attendanceSvc := service.NewAttendanceService(queries)
+	permissionSvc := service.NewPermissionService(queries)
 
 	userHandler := handler.NewUserHandler(userSvc, cfg.DefaultLimit, cfg.MaxLimit)
 	authHandler := handler.NewAuthHandler(authSvc, userSvc)
 	employeeHandler := handler.NewEmployeeHandler(employeeSvc, cfg.DefaultLimit, cfg.MaxLimit)
 	attendanceHandler := handler.NewAttendanceHandler(attendanceSvc, cfg.DefaultLimit, cfg.MaxLimit)
+	permissionHandler := handler.NewPermissionHandler(permissionSvc, cfg.DefaultLimit, cfg.MaxLimit)
 
 	h := hzserver.Default(hzserver.WithHostPorts(cfg.HTTPAddr))
-	server.Register(h, userHandler, authHandler, employeeHandler, attendanceHandler, jwtMgr)
+	server.Register(h, userHandler, authHandler, employeeHandler, attendanceHandler, permissionHandler, jwtMgr)
 
 	log.Printf("listening on %s", cfg.HTTPAddr)
 	h.Spin()

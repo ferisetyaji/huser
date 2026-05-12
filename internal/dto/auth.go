@@ -22,9 +22,14 @@ type TokenResponse struct {
 	RefreshExpiresAt time.Time    `json:"refresh_expires_at"`
 	TokenType        string       `json:"token_type"`
 	User             UserResponse `json:"user"`
+	Permissions      []string     `json:"permissions"`
 }
 
 func ToTokenResponse(p service.TokenPair) TokenResponse {
+	perms := p.Permissions
+	if perms == nil {
+		perms = []string{}
+	}
 	return TokenResponse{
 		AccessToken:      p.AccessToken,
 		AccessExpiresAt:  p.AccessExpiresAt,
@@ -32,5 +37,6 @@ func ToTokenResponse(p service.TokenPair) TokenResponse {
 		RefreshExpiresAt: p.RefreshExpiresAt,
 		TokenType:        "Bearer",
 		User:             ToUserResponse(p.User),
+		Permissions:      perms,
 	}
 }

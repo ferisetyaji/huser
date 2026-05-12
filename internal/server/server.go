@@ -9,7 +9,7 @@ import (
 	"github.com/equal/huser/internal/handler"
 )
 
-func Register(h *hzserver.Hertz, userHandler *handler.UserHandler, authHandler *handler.AuthHandler, employeeHandler *handler.EmployeeHandler, attendanceHandler *handler.AttendanceHandler, jm *auth.Manager) {
+func Register(h *hzserver.Hertz, userHandler *handler.UserHandler, authHandler *handler.AuthHandler, employeeHandler *handler.EmployeeHandler, attendanceHandler *handler.AttendanceHandler, permissionHandler *handler.PermissionHandler, jm *auth.Manager) {
 	h.GET("/healthz", func(_ context.Context, c *app.RequestContext) {
 		c.JSON(200, map[string]string{"status": "ok"})
 	})
@@ -31,6 +31,14 @@ func Register(h *hzserver.Hertz, userHandler *handler.UserHandler, authHandler *
 		users.PUT("/:id/password", userHandler.UpdatePassword)
 		users.DELETE("/:id", auth.RequireRole("admin"), userHandler.Delete)
 
+		// Permissions assigned to a specific user. Gated by the fine-grained
+		// `permission.assign` permission so an operator without full admin can still
+		// delegate access management to other admins.
+		users.GET("/:id/permissions", permissionHandler.ListForUser)
+		users.POST("/:id/permissions", auth.RequirePermission("permission.assign"), permissionHandler.GrantToUser)
+		users.PUT("/:id/permissions", auth.RequirePermission("permission.assign"), permissionHandler.ReplaceForUser)
+		users.DELETE("/:id/permissions/:permissionId", auth.RequirePermission("permission.assign"), permissionHandler.RevokeFromUser)
+
 		employees := v1.Group("/employees", auth.Required(jm))
 		employees.GET("", employeeHandler.List)
 		employees.GET("/:id", employeeHandler.Get)
@@ -49,5 +57,12 @@ func Register(h *hzserver.Hertz, userHandler *handler.UserHandler, authHandler *
 		attendances.POST("", auth.RequireRole("admin"), attendanceHandler.Create)
 		attendances.PATCH("/:id", auth.RequireRole("admin"), attendanceHandler.Update)
 		attendances.DELETE("/:id", auth.RequireRole("admin"), attendanceHandler.Delete)
+
+		permissions := v1.Group("/permissions", auth.Required(jm))
+		permissions.GET("", auth.RequirePermission("permission.read"), permissionHandler.List)
+		permissions.GET("/:id", auth.RequirePermission("permission.read"), permissionHandler.Get)
+		permissions.POST("", auth.RequirePermission("permission.write"), permissionHandler.Create)
+		permissions.PATCH("/:id", auth.RequirePermission("permission.write"), permissionHandler.Update)
+		permissions.DELETE("/:id", auth.RequirePermission("permission.delete"), permissionHandler.Delete)
 	}
 }

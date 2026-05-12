@@ -6,6 +6,7 @@ Modules:
 - **users** — registration, login, JWT auth, profile, role-based access
 - **employees** — HR profile (department, position, salary, hire date) linked 1:1 to a user
 - **attendances** — daily check-in / check-out per employee, plus admin manual entry
+- **permissions** — fine-grained permission codes (e.g. `user.read`, `product.write`) granted directly to users; embedded in access-token claims for in-process auth checks
 
 ## Layout
 
@@ -19,11 +20,15 @@ Modules:
 │   ├── migrations/                  # golang-migrate SQL files
 │   │   ├── 000001_create_users.*
 │   │   ├── 000002_create_employees.*
-│   │   └── 000003_create_attendances.*
+│   │   ├── 000003_create_attendances.*
+│   │   ├── 000004_create_permissions.*    # + seeds default permission catalog
+│   │   └── 000005_create_user_permissions.* # + auto-grants all perms to existing role=admin users
 │   └── query/
 │       ├── users.sql                # sqlc query definitions
 │       ├── employees.sql
-│       └── attendances.sql
+│       ├── attendances.sql
+│       ├── permissions.sql
+│       └── user_permissions.sql
 └── internal/
     ├── auth/                        # JWT manager + bearer-token middleware
     ├── config/                      # env loader
@@ -40,7 +45,42 @@ Schema relationships:
 ```
 users (1) ──< (1) employees (1) ──< (N) attendances
         ON DELETE CASCADE       ON DELETE CASCADE
+
+users (N) ──< user_permissions >── (N) permissions
+                  ON DELETE CASCADE on both sides
 ```
+
+## Permissions model
+
+`permissions` is a flat catalog of codes (e.g. `user.read`, `product.write`, `permission.assign`). Each user can be granted any number of permissions via the `user_permissions` join table.
+
+- On **login** / **refresh**, the user's permission codes are loaded and embedded into the access-token JWT under the `perms` claim. Refresh tokens stay slim (no perms) — perms are re-fetched on every refresh, so revoking a permission takes effect at most one access-TTL later.
+- `auth.RequirePermission("code", ...)` (in `internal/auth/middleware.go`) checks the JWT for **all** listed codes; `auth.RequireAnyPermission(...)` allows the request if **any** match. The legacy `auth.RequireRole(...)` is still around for coarse role gating.
+- Migration `000005` auto-grants the entire seeded catalog to any existing user whose `users.role = 'admin'`. New admins (created after the migration runs) must be granted permissions explicitly via the API.
+
+### Default seeded permissions
+
+`user.read`, `user.write`, `user.delete`, `employee.read`, `employee.write`, `employee.delete`, `attendance.read`, `attendance.write`, `attendance.delete`, `permission.read`, `permission.write`, `permission.delete`, `permission.assign`.
+
+Add new codes either by inserting rows or via `POST /api/v1/permissions`.
+
+### Endpoints
+
+Base path: `/api/v1`. JSON in / JSON out. All endpoints below require a valid access token.
+
+| Method | Path                                          | Required permission   | Notes                                                           |
+|--------|-----------------------------------------------|------------------------|-----------------------------------------------------------------|
+| GET    | `/permissions`                                | `permission.read`      | paginated catalog of all known permission codes                 |
+| GET    | `/permissions/:id`                            | `permission.read`      |                                                                 |
+| POST   | `/permissions`                                | `permission.write`     | body `{ code, description }`                                    |
+| PATCH  | `/permissions/:id`                            | `permission.write`     | partial update of `code` / `description`                        |
+| DELETE | `/permissions/:id`                            | `permission.delete`    | cascades through `user_permissions`                             |
+| GET    | `/users/:id/permissions`                      | any authenticated      | list permissions currently granted to the user                  |
+| POST   | `/users/:id/permissions`                      | `permission.assign`    | body `{ permission_id? }` **or** `{ code? }` — grants one perm  |
+| PUT    | `/users/:id/permissions`                      | `permission.assign`    | body `{ codes: [...] }` — replaces the user's entire set        |
+| DELETE | `/users/:id/permissions/:permissionId`        | `permission.assign`    |                                                                 |
+
+`POST /auth/login` and `POST /auth/refresh` responses now include a top-level `permissions: [...]` array so the client doesn't have to decode the JWT to learn the user's grants.
 
 ## Quick start (Docker Compose)
 

@@ -39,6 +39,22 @@ type Querier interface {
 	ListAttendances(ctx context.Context, arg ListAttendancesParams) ([]Attendance, error)
 	ListAttendancesByEmployee(ctx context.Context, arg ListAttendancesByEmployeeParams) ([]Attendance, error)
 	UpdateAttendance(ctx context.Context, arg UpdateAttendanceParams) (Attendance, error)
+
+	CountPermissions(ctx context.Context) (int64, error)
+	CreatePermission(ctx context.Context, arg CreatePermissionParams) (Permission, error)
+	DeletePermission(ctx context.Context, id uuid.UUID) error
+	GetPermissionByCode(ctx context.Context, code string) (Permission, error)
+	GetPermissionByID(ctx context.Context, id uuid.UUID) (Permission, error)
+	ListAllPermissions(ctx context.Context) ([]Permission, error)
+	ListPermissions(ctx context.Context, arg ListPermissionsParams) ([]Permission, error)
+	UpdatePermission(ctx context.Context, arg UpdatePermissionParams) (Permission, error)
+
+	GrantPermissionToUser(ctx context.Context, arg GrantPermissionToUserParams) error
+	ListUserPermissionCodes(ctx context.Context, userID uuid.UUID) ([]string, error)
+	ListUserPermissions(ctx context.Context, userID uuid.UUID) ([]Permission, error)
+	RevokeAllPermissionsFromUser(ctx context.Context, userID uuid.UUID) error
+	RevokePermissionFromUser(ctx context.Context, arg RevokePermissionFromUserParams) error
+	UserHasPermission(ctx context.Context, arg UserHasPermissionParams) (bool, error)
 }
 
 var _ Querier = (*Queries)(nil)

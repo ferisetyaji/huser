@@ -47,3 +47,17 @@ type Attendance struct {
 	CreatedAt  pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt  pgtype.Timestamptz `json:"updated_at"`
 }
+
+type Permission struct {
+	ID          uuid.UUID          `json:"id"`
+	Code        string             `json:"code"`
+	Description string             `json:"description"`
+	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
+}
+
+type UserPermission struct {
+	UserID       uuid.UUID          `json:"user_id"`
+	PermissionID uuid.UUID          `json:"permission_id"`
+	GrantedAt    pgtype.Timestamptz `json:"granted_at"`
+}
